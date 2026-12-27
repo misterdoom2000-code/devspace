@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevSpace</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="err-bar" class="err-bar hidden"></div>
+  <div id="toast" class="toast hidden"></div>
+
+  <div id="splash-screen" class="splash" aria-live="polite">
+    <div id="splash-word" class="splash-word"></div>
+    <small id="splash-sub" class="splash-sub">Iniciando DevSpace...</small>
+    <div class="splash-bar"><div id="splash-fill" class="splash-fill"></div></div>
+    <small id="splash-pct" class="splash-pct">0%</small>
+  </div>
+
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-label="Vista previa de imagen">
+    <img id="lightbox-img" alt="Imagen ampliada" />
+    <button type="button" id="lightbox-close" class="mini sec">Cerrar (Esc)</button>
+  </div>
+
+  <div id="quick-modal" class="lightbox hidden" role="dialog" aria-label="Ir rápido">
+    <div class="modal-card stack-sm">
+      <strong>Ir rápido (Ctrl + K)</strong>
+      <input id="quick-input" type="search" placeholder="Escribe un canal o pestaña..." />
+      <div id="quick-results" class="stack-sm"></div>
+    </div>
+  </div>
+
+  <div id="keys-modal" class="lightbox hidden" role="dialog" aria-label="Atajos de teclado">
+    <div class="modal-card stack-sm">
+      <div class="cluster spread">
+        <strong>Atajos de teclado</strong>
+        <button type="button" id="keys-close" class="mini sec">Cerrar</button>
+      </div>
+      <small><kbd>Enter</kbd> Enviar mensaje · <kbd>Shift + Enter</kbd> Nueva línea</small>
+      <small><kbd>Flecha arriba</kbd> Editar tu último mensaje (con la caja vacía)</small>
+      <small><kbd>Ctrl + K</kbd> Saltar a canal o pestaña</small>
+      <small><kbd>Esc</kbd> Cerrar paneles, visor o cancelar respuesta</small>
+    </div>
+  </div>
+
+  <section id="auth-view" class="auth-wrap hidden">
+    <form id="auth-form" class="auth-card anim-pop">
+      <h1>DevSpace</h1>
+      <p>
+        Taller colaborativo para creadores y equipos de videojuegos: servidores con icono propio,
+        canales horizontales con 15 plantillas, chat agrupado tipo Discord + WhatsApp, encuestas,
+        avances con comparador Antes y Después, tareas, versiones, bugs, assets, notas y portafolio.
+      </p>
+      <input id="email" type="email" autocomplete="email" placeholder="Correo electrónico" required />
+      <input id="password" type="password" autocomplete="current-password" placeholder="Contraseña (mín. 6)" minlength="6" required />
+      <input id="reg-nickname" type="text" maxlength="28" placeholder="Nickname (obligatorio al crear cuenta, ej. Alex Dev)" />
+      <input id="reg-codename" type="text" maxlength="28" placeholder="Name en el código del juego (se genera solo, ej. alex_dev)" />
+      <div class="row2">
+        <button type="submit">Entrar</button>
+        <button type="button" id="register-btn" class="sec">Crear cuenta</button>
+      </div>
+      <small id="auth-status"></small>
+    </form>
+  </section>
+
+  <section id="app-view" class="app-grid hidden">
+    <aside class="server-rail">
+      <div id="server-list" class="server-list"></div>
+      <button type="button" id="new-group-btn" class="rail-btn" data-tip="Crear grupo">+</button>
+      <button type="button" id="join-group-btn" class="rail-btn sec" data-tip="Unirse con código">#</button>
+    </aside>
+
+    <aside class="left-panel">
+      <div class="group-head">
+        <div class="min0">
+          <strong id="active-group-title">Sin grupo</strong>
+          <small id="group-code-pill" class="block-muted">Sin código</small>
+        </div>
+        <button type="button" id="group-settings-btn" class="mini sec hidden" title="Configuración del grupo">Ajustes</button>
+      </div>
+
+      <div class="channel-bar-wrap">
+        <small class="label-sm">Canales</small>
+        <div id="channel-strip" class="channel-strip"></div>
+        <button type="button" id="add-channel-btn" class="mini sec hidden">+ Canal</button>
+      </div>
+
+      <div class="panel-section">
+        <small class="label-sm">Vistas del taller</small>
+        <nav class="tabs">
+          <button type="button" class="tab-btn active" data-tab="chat">Chat</button>
+          <button type="button" class="tab-btn" data-tab="avances">Avances</button>
+          <button type="button" class="tab-btn" data-tab="tareas">Tareas</button>
+          <button type="button" class="tab-btn" data-tab="versiones">Versiones</button>
+          <button type="button" class="tab-btn" data-tab="bugs">Bugs</button>
+          <button type="button" class="tab-btn" data-tab="assets">Assets</button>
+          <button type="button" class="tab-btn" data-tab="notas">Notas</button>
+          <button type="button" class="tab-btn" data-tab="tablon">Tablón</button>
+          <button type="button" class="tab-btn" data-tab="portafolio">Portafolio</button>
+        </nav>
+      </div>
+
+      <div class="user-dock">
+        <div class="avatar-wrap">
+          <img id="dock-avatar" class="avatar-sm" alt="Avatar" />
+          <span id="dock-dot" class="status-dot"></span>
+        </div>
+        <div class="dock-meta">
+          <strong id="dock-username">Dev</strong>
+          <small id="dock-status">Programando</small>
+        </div>
+        <button type="button" id="account-btn" class="mini sec">Cuenta</button>
+      </div>
+    </aside>
+
+    <div class="main-col">
+      <header class="topbar">
+        <div class="cluster">
+          <strong id="header-context">#general</strong>
+          <span id="owner-badge" class="badge ok hidden">Propietario</span>
+          <span id="readonly-badge" class="badge warn hidden">Solo lectura</span>
+        </div>
+        <div class="cluster">
+          <input id="chat-search" type="search" class="top-search" placeholder="Buscar en canal..." />
+          <button type="button" id="keys-btn" class="mini sec" title="Atajos de teclado">?</button>
+          <button type="button" id="members-btn" class="mini sec">Miembros</button>
+          <select id="status-select">
+            <option value="Programando">Programando</option>
+            <option value="Modelando">Modelando</option>
+            <option value="Probando build">Probando build</option>
+            <option value="Buscando feedback">Buscando feedback</option>
+          </select>
+          <button type="button" id="logout-btn" class="mini sec">Salir</button>
+        </div>
+      </header>
+
+      <div id="members-drawer" class="drawer hidden stack-sm anim-slide">
+        <div class="cluster spread">
+          <strong>Miembros y roles del servidor</strong>
+          <button type="button" id="close-members" class="mini sec">Cerrar</button>
+        </div>
+        <div id="members-list" class="members-grid"></div>
+      </div>
+
+      <div id="group-settings-drawer" class="drawer hidden stack-sm anim-slide">
+        <div class="cluster spread">
+          <strong>Configuración del grupo (solo propietario)</strong>
+          <button type="button" id="close-group-settings" class="mini sec">Cerrar</button>
+        </div>
+        <div class="row2">
+          <input id="gs-name" type="text" placeholder="Nombre del grupo" />
+          <input id="gs-icon" type="url" placeholder="URL foto del servidor" />
+        </div>
+        <button type="button" id="save-group-settings" class="fit">Guardar cambios del grupo</button>
+        <div>
+          <small class="label-sm">15 plantillas de canales (clic para agregar al servidor)</small>
+          <div id="template-grid" class="template-grid"></div>
+        </div>
+      </div>
+
+      <div id="account-drawer" class="drawer hidden stack-sm anim-slide">
+        <div class="cluster spread">
+          <strong>Configuración de usuario y de la app</strong>
+          <button type="button" id="close-account" class="mini sec">Cerrar</button>
+        </div>
+        <div class="cluster">
+          <button type="button" class="mini cfg-tab" data-cfg="perfil">Perfil y código</button>
+          <button type="button" class="mini sec cfg-tab" data-cfg="privacidad">Privacidad</button>
+          <button type="button" class="mini sec cfg-tab" data-cfg="tema">Tema</button>
+          <button type="button" class="mini sec cfg-tab" data-cfg="app">App y estilo</button>
+        </div>
+
+        <div id="cfg-perfil" class="cfg-pane stack-sm">
+          <div class="row2">
+            <input id="acc-username" type="text" placeholder="Nickname visible (ej. Alex Dev)" />
+            <input id="acc-codename" type="text" placeholder="Name en código del juego (ej. alex_dev)" />
+          </div>
+          <div class="row2">
+            <input id="acc-avatar" type="url" placeholder="URL de tu foto de perfil" />
+            <input id="acc-bio" type="text" placeholder="Bio corta (motor favorito, proyecto actual...)" />
+          </div>
+          <div class="cluster">
+            <select id="copy-lang-select">
+              <option value="luau">Luau (local)</option>
+              <option value="gdscript">GDScript (var)</option>
+              <option value="js">JS (const)</option>
+              <option value="cs">C# (var)</option>
+            </select>
+            <button type="button" id="copy-codename-btn" class="mini sec">Copiar variable</button>
+          </div>
+        </div>
+
+        <div id="cfg-privacidad" class="cfg-pane hidden stack-sm">
+          <label><input id="priv-email" type="checkbox" /> Mostrar mi correo en mensajes</label>
+          <label><input id="priv-portfolio" type="checkbox" checked /> Perfil visible en Portafolio</label>
+          <label><input id="priv-status" type="checkbox" checked /> Mostrar mi estado actual</label>
+        </div>
+
+        <div id="cfg-tema" class="cfg-pane hidden stack-sm">
+          <div class="cluster">
+            <label>Fondo <input type="color" id="pick-bg" value="#0f1116" /></label>
+            <label>Panel <input type="color" id="pick-panel" value="#171b24" /></label>
+            <label>Acento <input type="color" id="pick-accent" value="#4f8cff" /></label>
+            <button type="button" id="export-theme-btn" class="mini sec">Copiar tema</button>
+            <button type="button" id="import-theme-btn" class="mini sec">Importar tema</button>
+          </div>
+        </div>
+
+        <div id="cfg-app" class="cfg-pane hidden stack-sm">
+          <label><input id="pref-anims" type="checkbox" checked /> Activar animaciones y pantalla de carga</label>
+          <label><input id="pref-toasts" type="checkbox" checked /> Mostrar avisos flotantes rápidos</label>
+          <label><input id="pref-sounds" type="checkbox" checked /> Sonidos suaves al enviar y recibir</label>
+          <label><input id="pref-compact" type="checkbox" /> Modo compacto tipo Discord</label>
+          <button type="button" id="replay-splash-btn" class="mini sec fit">Probar pantalla de carga</button>
+        </div>
+
+        <div id="cfg-preview" class="item"></div>
+        <button type="button" id="save-account-btn" class="fit">Guardar toda la configuración</button>
+      </div>
+
+      <main class="workspace">
+        <section id="view-chat" class="tab-view stack chat-shell">
+          <div class="cluster spread">
+            <input id="chat-search" type="search" class="grow" placeholder="Buscar en este canal o @codename..." />
+            <button type="button" id="poll-btn" class="mini sec">+ Encuesta</button>
+            <button type="button" id="scroll-down-btn" class="mini hidden">↓ Bajar</button>
+          </div>
+          <div id="pinned-banner" class="pinned-banner hidden"></div>
+          <div id="chat-list" class="card chat-scroll"></div>
+          <small id="typing-line" class="hidden"></small>
+          <form id="chat-form" class="card stack-sm chat-composer">
+            <div id="reply-banner" class="reply-banner hidden">
+              <span id="reply-text"></span>
+              <button type="button" id="cancel-reply-btn" class="mini sec">Quitar</button>
+            </div>
+            <textarea id="chat-text" placeholder="Enter para enviar · Shift+Enter nueva línea · @codename · #canal" required></textarea>
+            <button type="submit" id="chat-send-btn" class="fit">Enviar</button>
+          </form>
+        </section>
+
+        <section id="view-avances" class="tab-view hidden stack">
+          <form id="adv-form" class="card">
+            <div class="row2">
+              <input id="adv-title" type="text" placeholder="Título del avance" required />
+              <select id="adv-state">
+                <option value="Prototipo">Prototipo</option>
+                <option value="En pruebas">En pruebas</option>
+                <option value="Listo">Listo</option>
+              </select>
+            </div>
+            <div class="row2">
+              <input id="adv-after" type="url" placeholder="URL imagen principal / Después" />
+              <input id="adv-before" type="url" placeholder="URL imagen Antes (opcional)" />
+            </div>
+            <textarea id="adv-text" placeholder="Qué cambiaste o qué feedback buscas..."></textarea>
+            <div class="cluster spread">
+              <label><input id="adv-public" type="checkbox" checked /> Público en Portafolio</label>
+              <button type="submit">Publicar avance</button>
+            </div>
+          </form>
+          <div id="adv-grid" class="grid-cards"></div>
+        </section>
+
+        <section id="view-tareas" class="tab-view hidden stack">
+          <div class="card">
+            <div class="cluster spread">
+              <strong id="milestone-stats">0 / 0 tareas listas (0%)</strong>
+              <input id="task-search" type="search" placeholder="Buscar tarea..." />
+            </div>
+            <div class="bar-track"><div id="milestone-bar" class="bar-fill"></div></div>
+          </div>
+          <form id="task-form" class="card cluster">
+            <input id="task-title" type="text" placeholder="Nueva tarea..." class="grow" required />
+            <select id="task-col">
+              <option value="todo">Por hacer</option>
+              <option value="doing">Haciendo</option>
+              <option value="done">Listo</option>
+            </select>
+            <button type="submit">Agregar</button>
+          </form>
+          <div class="kanban">
+            <div class="col"><strong>Por hacer</strong><div id="col-todo" class="stack-sm"></div></div>
+            <div class="col"><strong>Haciendo</strong><div id="col-doing" class="stack-sm"></div></div>
+            <div class="col"><strong>Listo</strong><div id="col-done" class="stack-sm"></div></div>
+          </div>
+        </section>
+
+        <section id="view-versiones" class="tab-view hidden stack">
+          <form id="ver-form" class="card">
+            <div class="row2">
+              <input id="ver-num" type="text" placeholder="Versión (ej. v0.2)" required />
+              <input id="ver-link" type="url" placeholder="Link de build (opcional)" />
+            </div>
+            <textarea id="ver-notes" placeholder="Cambios..." required></textarea>
+            <input id="ver-checks" type="text" value="Controles, Rendimiento, Tienda" />
+            <button type="submit" class="fit">Publicar versión</button>
+          </form>
+          <div id="ver-list" class="stack"></div>
+        </section>
+
+        <section id="view-bugs" class="tab-view hidden stack">
+          <form id="bug-form" class="card">
+            <div class="row2">
+              <input id="bug-what" type="text" placeholder="¿Qué pasó?" required />
+              <select id="bug-sev">
+                <option value="Baja">Baja</option>
+                <option value="Media">Media</option>
+                <option value="Alta">Alta</option>
+              </select>
+            </div>
+            <textarea id="bug-steps" placeholder="¿Cómo repetirlo?" required></textarea>
+            <div class="cluster spread">
+              <button type="submit" class="fit">Guardar bug</button>
+              <select id="bug-filter">
+                <option value="all">Todos</option>
+                <option value="open">Abiertos</option>
+                <option value="fixed">Arreglados</option>
+              </select>
+            </div>
+          </form>
+          <div id="bug-list" class="stack"></div>
+        </section>
+
+        <section id="view-assets" class="tab-view hidden stack">
+          <form id="asset-form" class="card">
+            <div class="row2">
+              <input id="asset-name" type="text" placeholder="Nombre del asset" required />
+              <select id="asset-lic">
+                <option value="Propio">Propio</option>
+                <option value="Libre">Libre</option>
+                <option value="Comprado">Comprado</option>
+              </select>
+            </div>
+            <input id="asset-link" type="url" placeholder="URL del archivo" required />
+            <button type="submit" class="fit">Agregar asset</button>
+          </form>
+          <div id="asset-list" class="grid-cards"></div>
+        </section>
+
+        <section id="view-notas" class="tab-view hidden stack">
+          <div class="card">
+            <div class="cluster">
+              <button type="button" class="mini note-tab" data-note="estilo">Estilo</button>
+              <button type="button" class="mini sec note-tab" data-note="paleta">Paleta</button>
+              <button type="button" class="mini sec note-tab" data-note="links">Links</button>
+            </div>
+            <textarea id="note-editor" class="tall" placeholder="Notas del grupo..."></textarea>
+            <button type="button" id="save-note-btn" class="fit">Guardar nota</button>
+          </div>
+        </section>
+
+        <section id="view-tablon" class="tab-view hidden stack">
+          <form id="board-form" class="card">
+            <div class="row2">
+              <input id="board-title" type="text" placeholder="Qué buscas u ofreces" required />
+              <select id="board-engine">
+                <option value="Roblox / Luau">Roblox / Luau</option>
+                <option value="Unity / C#">Unity / C#</option>
+                <option value="Godot / GDScript">Godot / GDScript</option>
+                <option value="Web / JS">Web / JS</option>
+              </select>
+            </div>
+            <textarea id="board-desc" placeholder="Detalles y contacto..." required></textarea>
+            <button type="submit" class="fit">Publicar</button>
+          </form>
+          <div id="board-list" class="grid-cards"></div>
+        </section>
+
+        <section id="view-portafolio" class="tab-view hidden stack">
+          <div id="portfolio-grid" class="grid-cards"></div>
+        </section>
+      </main>
+    </div>
+  </section>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
